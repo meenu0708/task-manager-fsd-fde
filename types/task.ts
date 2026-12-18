@@ -1,6 +1,9 @@
 
-export type Task = {
+export interface Task {
   id: string;
   title: string;
-  completed: boolean;
-};
+  description: string;
+  priority: "Low" | "Medium" | "High";
+  status: "Pending" | "Completed";
+  dueDate: string;
+}

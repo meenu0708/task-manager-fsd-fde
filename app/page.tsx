@@ -3,137 +3,115 @@
 
 import { useState } from "react";
 import type { Task } from "../types/task";
-import TaskItem from "../components/TaskItem";
+import TaskForm from "../components/TaskForm";
+import TaskStats from "../components/TaskStats";
+import TaskList from "../components/TaskList";
+import TaskFilter, {
+  type FilterType,
+} from "../components/TaskFilter";
 
 export default function Home() {
-  const [tasks, setTasks] = useState<Task[]>([
-    {
-      id: "task-1",
-      title: "Employee onboarding",
-      completed: true,
-    },
-    {
-      id: "task-2",
-      title: "Prepare weekly report",
-      completed: false,
-    },
-    {
-      id: "task-3",
-      title: "Attend team meeting",
-      completed: false,
-    },
-  ]);
+  const [tasks, setTasks] = useState<Task[]>([]);
 
-  const [newTask, setNewTask] = useState("");
-  const totalTasks = tasks.length;
+  const [editingTask, setEditingTask] =
+    useState<Task | null>(null);
 
-  const completedTasks = tasks.filter(
-  (task) => task.completed
-).length;
+  const [filter, setFilter] =
+    useState<FilterType>("All");
 
-const pendingTasks = totalTasks - completedTasks;
-  function addTask() {
-    if (!newTask.trim()) return;
-
-    const task: Task = {
+  function addTask(
+    data: Pick<Task, "title" | "description" | "priority" | "dueDate">
+  ) {
+    const newTask: Task = {
+      ...data,
       id: crypto.randomUUID(),
-      title: newTask.trim(),
-      completed: false,
+      status: "Pending",
     };
 
-    setTasks((previous) => [...previous, task]);
-    setNewTask("");
+    setTasks((prev) => [...prev, newTask]);
+  }
+
+  function updateTask(
+    id: string,
+    data: Pick<Task, "title" | "description" | "priority" | "dueDate">
+  ) {
+    setTasks((prev) =>
+      prev.map((task) =>
+        task.id === id ? { ...task, ...data } : task
+      )
+    );
+
+    setEditingTask(null);
   }
 
   function toggleTask(id: string) {
-    setTasks((previous) =>
-      previous.map((task) =>
+    setTasks((prev) =>
+      prev.map((task) =>
         task.id === id
-          ? { ...task, completed: !task.completed }
+          ? {
+              ...task,
+              status:
+                task.status === "Pending"
+                  ? "Completed"
+                  : "Pending",
+            }
           : task
       )
     );
   }
 
   function deleteTask(id: string) {
-    setTasks((previous) =>
-      previous.filter((task) => task.id !== id)
+    setTasks((prev) =>
+      prev.filter((task) => task.id !== id)
     );
+
+    if (editingTask?.id === id) {
+      setEditingTask(null);
+    }
   }
 
   return (
-    <main className="min-h-screen bg-gray-100 p-6 text-gray-900">
-      <div className="max-w-3xl mx-auto bg-white rounded-xl shadow p-6">
+    <main className="min-h-screen bg-gray-100 p-4 sm:p-8 text-gray-900">
+      <div className="max-w-5xl mx-auto space-y-6">
 
-        <h1 className="text-3xl font-bold mb-2">
-          Employee Task Manager
-        </h1>
+        <header>
+          <h1 className="text-2xl sm:text-3xl font-bold">
+            Smart Task Manager
+          </h1>
 
-        <p className="text-gray-500 mb-6">
-          Manage and track employee tasks
-        </p>
+          <p className="text-gray-500 mt-2">
+            Manage and track daily employee activities
+          </p>
+        </header>
 
-<div className="grid grid-cols-3 gap-3 mb-6">
-  <div className="bg-blue-100 p-4 rounded-lg text-center">
-    <p className="text-sm">Total Tasks</p>
-    <p className="text-2xl font-bold text-blue-700">
-      {totalTasks}
-    </p>
-  </div>
+        <TaskStats tasks={tasks} />
 
-  <div className="bg-green-100 p-4 rounded-lg text-center">
-    <p className="text-sm">Completed</p>
-    <p className="text-2xl font-bold text-green-700">
-      {completedTasks}
-    </p>
-  </div>
+        <TaskForm
+          key={editingTask?.id ?? "new"}
+          onAdd={addTask}
+          editingTask={editingTask}
+          onUpdate={updateTask}
+          onCancel={() => setEditingTask(null)}
+        />
 
-  <div className="bg-orange-100 p-4 rounded-lg text-center">
-    <p className="text-sm">Pending</p>
-    <p className="text-2xl font-bold text-orange-700">
-      {pendingTasks}
-    </p>
-  </div>
-</div>
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold">
+            Task List
+          </h2>
 
-        <div className="flex gap-2 mb-6">
-          <input
-            type="text"
-            value={newTask}
-            onChange={(e) => setNewTask(e.target.value)}
-            placeholder="Enter a new task"
-            className="border rounded-lg p-3 flex-1 min-w-0"
+          <TaskFilter
+            filter={filter}
+            onFilterChange={setFilter}
           />
 
-
-<button
-  onClick={addTask}
-  disabled={!newTask.trim()}
-  className="bg-blue-600 text-white px-4 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
->
-  Add Task
-</button>
-
-        </div>
-
-
-<div className="space-y-3">
-  {tasks.length === 0 ? (
-    <p className="text-center text-gray-500 py-8">
-      No tasks available
-    </p>
-  ) : (
-    tasks.map((task) => (
-      <TaskItem
-        key={task.id}
-        task={task}
-        onToggle={toggleTask}
-        onDelete={deleteTask}
-      />
-    ))
-  )}
-</div>
-
+          <TaskList
+            tasks={tasks}
+            filter={filter}
+            onToggle={toggleTask}
+            onDelete={deleteTask}
+            onEdit={setEditingTask}
+          />
+        </section>
 
       </div>
     </main>
